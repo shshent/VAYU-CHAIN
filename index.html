@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrapped TURBO26 Bridge</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.0/dist/ethers.umd.min.js"></script>
+<style>
+body{font-family:Arial;background:#0f0f0f;color:#fff;text-align:center;padding:20px}
+.card{background:#1a1a1a;padding:20px;border-radius:16px;max-width:420px;margin:20px auto}
+button{background:#facc15;color:#000;border:0;padding:12px 20px;border-radius:10px;font-weight:bold;width:100%;margin-top:10px;cursor:pointer}
+input{width:100%;padding:12px;border-radius:10px;border:0;margin-top:10px;box-sizing:border-box}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<h1>🌉 Wrapped TURBO26 Bridge</h1>
+<small>Sepolia Testnet | Contract:0x4CA05b3c1a74e37F10D54F66834046Af17F85a62</small>
+
+<div class="card">
+<button onclick="connect()">Connect Wallet</button>
+<p id="wallet">Not Connected</p>
+<p><b>Balance:</b> <span id="bal">-</span> WTURBO26</p>
+<button onclick="refresh()">Refresh Balance</button>
+</div>
+
+<div class="card">
+<h3>Bridge - Mint Tokens</h3>
+<input id="mintAmt" placeholder="Amount e.g. 100">
+<button onclick="mint()">Bridge Mint</button>
+</div>
+
+<div class="card">
+<h3>Transfer</h3>
+<input id="toAddr" placeholder="To Address 0x...">
+<input id="sendAmt" placeholder="Amount e.g. 10">
+<button onclick="send()">Send Tokens</button>
+<p id="status"></p>
+</div>
+
+<script>
+const ADDR="0x5a11075C985404288497c59778179b8fE2559d6d";
+const ABI=["function balanceOf(address) view returns (uint256)","function bridgeMint(address,uint256)","function transfer(address,uint256) returns (bool)","function decimals() view returns (uint8)"];
+let provider, signer, contract;
+
+async function connect(){
+  if(!window.ethereum){ alert("MetaMask install karo"); return; }
+  provider = new ethers.BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  signer = await provider.getSigner();
+  const addr = await signer.getAddress();
+  document.getElementById("wallet").innerText = addr;
+  contract = new ethers.Contract(ADDR, ABI, signer);
+  refresh();
+}
+async function refresh(){
+  if(!contract) return;
+  const addr = await signer.getAddress();
+  const b = await contract.balanceOf(addr);
+  document.getElementById("bal").innerText = ethers.formatUnits(b, 18);
+}
+async function mint(){
+  try{
+    const amt = document.getElementById("mintAmt").value;
+    const addr = await signer.getAddress();
+    const tx = await contract.bridgeMint(addr, ethers.parseUnits(amt, 18));
+    document.getElementById("status").innerText = "Minting... wait";
+    await tx.wait();
+    document.getElementById("status").innerText = "Minted!";
+    refresh();
+  }catch(e){ alert(e.message); }
+}
+async function send(){
+  try{
+    const to = document.getElementById("toAddr").value;
+    const amt = document.getElementById("sendAmt").value;
+    const tx = await contract.transfer(to, ethers.parseUnits(amt, 18));
+    document.getElementById("status").innerText = "Sending... wait";
+    await tx.wait();
+    document.getElementById("status").innerText = "Sent!";
+    refresh();
+  }catch(e){ alert(e.message); }
+}
+</script>
+</body>
+</html>
